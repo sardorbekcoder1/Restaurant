@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AURUM — In-Suite Dining</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --ivory:#FAF7F1;
+  --white:#FFFFFF;
+  --beige:#EFE6D5;
+  --beige-deep:#E3D6BC;
+  --gold:#B6914B;
+  --gold-deep:#946F30;
+  --gold-light:#E8D7AA;
+  --charcoal:#211D17;
+  --charcoal-soft:#564E40;
+  --charcoal-faint:#8A8071;
+  --line:#E6DCC8;
+  --green:#5C7A5C;
+  --amber:#C08A3E;
+  --red:#A8543E;
+  --radius-sm:10px;
+  --radius:18px;
+  --radius-lg:26px;
+  --shadow-sm:0 2px 10px rgba(33,29,23,.06);
+  --shadow:0 10px 40px rgba(33,29,23,.10);
+  --shadow-lg:0 24px 60px rgba(33,29,23,.16);
+  --serif:'Playfair Display', Georgia, 'Iowan Old Style', serif;
+  --sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--sans);
+  color:var(--charcoal);
+  background:var(--ivory);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; transition-duration:.001ms !important;}
+}
+img{max-width:100%;display:block;}
+button{font-family:inherit;}
+a{color:inherit;text-decoration:none;}
+::selection{background:var(--gold-light);}
+:focus-visible{outline:2px solid var(--gold-deep); outline-offset:2px;}
+
+/* ambient background used behind every screen */
+.ambient{
+  position:fixed; inset:0; z-index:-1; overflow:hidden; background:
+    radial-gradient(900px 600px at 12% -8%, rgba(182,145,75,.16), transparent 60%),
+    radial-gradient(700px 500px at 110% 10%, rgba(182,145,75,.10), transparent 55%),
+    var(--ivory);
+}
+.ambient::before{
+  content:'';position:absolute; left:50%; top:-180px; width:520px; height:520px; transform:translateX(-50%);
+  background:radial-gradient(circle, rgba(182,145,75,.20), transparent 70%); filter:blur(10px);
+}
+
+/* ============================= LAYOUT SHELLS ============================= */
+#app{position:relative; min-height:100vh; animation:fadein .45s ease both;}
+@keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+.shell{max-width:1180px; margin:0 auto; padding:0 20px;}
+.guest-shell{max-width:480px;}
+
+.topbar{
+  position:sticky; top:0; z-index:40;
+  background:rgba(250,247,241,.78); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px;}
+.brandmark{display:flex; align-items:center; gap:10px; cursor:pointer;}
+.brandmark .glyph{
+  width:34px; height:34px; border-radius:50%; background:linear-gradient(150deg, var(--gold-light), var(--gold-deep));
+  display:flex; align-items:center; justify-content:center; color:var(--white); font-family:var(--serif); font-weight:600; font-size:15px;
+  box-shadow:var(--shadow-sm);
+}
+.brandmark .word{font-family:var(--serif); font-weight:600; font-size:19px; letter-spacing:.04em;}
+.brandmark .sub{font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--charcoal-faint); margin-top:1px;}
+
+/* ===== key-card motif (signature element) ===== */
+.keycard{
+  position:relative; border-radius:14px; padding:10px 16px 10px 16px;
+  background:linear-gradient(135deg, var(--charcoal) 0%, #322a1f 100%);
+  color:var(--gold-light); display:flex; align-items:center; gap:10px; cursor:pointer;
+  box-shadow:var(--shadow-sm); overflow:hidden; border:1px solid rgba(182,145,75,.35);
+}
+.keycard::before{
+  content:''; position:absolute; top:0; left:0; right:0; height:5px;
+  background:linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold));
+}
+.keycard .kc-num{font-family:var(--serif); font-size:17px; letter-spacing:.03em; color:var(--white);}
+.keycard .kc-label{font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold-light); opacity:.8;}
+
+/* ============================= TABS ============================= */
+.tabs{display:flex; gap:6px; padding:10px 20px 4px; overflow-x:auto; scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{
+  flex:none; padding:9px 16px; border-radius:999px; font-size:13.5px; font-weight:500; color:var(--charcoal-soft);
+  background:transparent; border:1px solid transparent; cursor:pointer; transition:all .25s ease; white-space:nowrap;
+  display:flex; align-items:center; gap:6px;
+}
+.tab:hover{background:rgba(182,145,75,.08);}
+.tab.active{background:var(--charcoal); color:var(--gold-light); box-shadow:var(--shadow-sm);}
+
+/* ============================= CARDS / GLASS ============================= */
+.glass{
+  background:rgba(255,255,255,.62); backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid rgba(255,255,255,.55); box-shadow:var(--shadow-sm);
+}
+.card{
+  background:var(--white); border-radius:var(--radius); border:1px solid var(--line); box-shadow:var(--shadow-sm);
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.card.hoverable:hover{transform:translateY(-3px); box-shadow:var(--shadow);}
+
+/* ============================= BUTTONS ============================= */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:13px 22px; border-radius:999px; font-size:14px; font-weight:600; letter-spacing:.01em;
+  border:1px solid transparent; cursor:pointer; transition:transform .15s ease, box-shadow .2s ease, opacity .2s ease;
+  user-select:none;
+}
+.btn:active{transform:scale(.97);}
+.btn-gold{background:linear-gradient(135deg, var(--gold), var(--gold-deep)); color:var(--white); box-shadow:0 8px 22px rgba(148,111,48,.32);}
+.btn-gold:hover{box-shadow:0 10px 26px rgba(148,111,48,.42);}
+.btn-dark{background:var(--charcoal); color:var(--gold-light);}
+.btn-dark:hover{background:#322a1f;}
+.btn-ghost{background:transparent; border:1px solid var(--line); color:var(--charcoal);}
+.btn-ghost:hover{border-color:var(--gold); background:rgba(182,145,75,.06);}
+.btn-sm{padding:8px 14px; font-size:12.5px;}
+.btn-block{width:100%;}
+.btn[disabled]{opacity:.4; cursor:not-allowed; transform:none !important;}
+.icon-btn{
+  width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--white); border:1px solid var(--line); cursor:pointer; transition:all .2s ease; flex:none;
+}
+.icon-btn:hover{border-color:var(--gold);}
+
+/* ============================= TYPE ============================= */
+.eyebrow{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold-deep); font-weight:600;}
+h1,h2,h3{font-family:var(--serif); margin:0; font-weight:600; color:var(--charcoal);}
+.h-hero{font-size:38px; line-height:1.08; letter-spacing:-.01em;}
+.h-section{font-size:24px; line-height:1.2;}
+.h-card{font-size:17px;}
+p{margin:0; line-height:1.55; color:var(--charcoal-soft);}
+.muted{color:var(--charcoal-faint);}
+.price{font-family:var(--serif); font-weight:600;}
+
+/* ============================= BADGES / STATUS ============================= */
+.badge{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:5px 10px; border-radius:999px;}
+.badge-received{background:#EFE6D5; color:var(--charcoal-soft);}
+.badge-preparing{background:#FBEAD1; color:var(--amber);}
+.badge-ready{background:#E4EEE2; color:var(--green);}
+.badge-delivered{background:#22201B; color:var(--gold-light);}
+.dot{width:7px; height:7px; border-radius:50%; background:currentColor; animation:pulse 1.6s infinite ease-in-out;}
+@keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+/* ============================= TOAST ============================= */
+.toast-wrap{position:fixed; bottom:90px; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:200; pointer-events:none;}
+.toast{
+  pointer-events:auto; background:var(--charcoal); color:var(--ivory); padding:13px 20px; border-radius:999px;
+  font-size:13.5px; font-weight:500; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:10px;
+  animation:toastin .35s cubic-bezier(.2,.8,.2,1) both; max-width:90vw;
+}
+.toast .tdot{color:var(--gold-light);}
+@keyframes toastin{from{opacity:0; transform:translateY(14px) scale(.96);} to{opacity:1; transform:none;}}
+
+/* ============================= GUEST: HERO / MENU ============================= */
+.hero{position:relative; border-radius:0 0 32px 32px; overflow:hidden; height:280px;}
+.hero img{width:100%; height:100%; object-fit:cover;}
+.hero::after{content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(33,29,23,.05) 0%, rgba(33,29,23,.78) 100%);}
+.hero-content{position:absolute; left:0; right:0; bottom:0; padding:22px 24px 26px;}
+.hero-content .eyebrow{color:var(--gold-light);}
+.hero-content h1{color:var(--white);}
+
+.cat-row{display:flex; gap:8px; padding:16px 20px 6px; overflow-x:auto; scrollbar-width:none;}
+.cat-row::-webkit-scrollbar{display:none;}
+.cat-chip{
+  flex:none; padding:9px 17px; border-radius:999px; background:var(--white); border:1px solid var(--line);
+  font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all .2s ease;
+}
+.cat-chip.active{background:var(--charcoal); color:var(--gold-light); border-color:var(--charcoal);}
+
+.menu-list{padding:6px 20px 110px; display:flex; flex-direction:column; gap:14px;}
+.menu-item{display:flex; gap:14px; padding:14px; align-items:center;}
+.menu-thumb{width:84px; height:84px; border-radius:14px; flex:none; overflow:hidden; background:var(--beige); display:flex; align-items:center; justify-content:center;}
+.menu-thumb img{width:100%; height:100%; object-fit:cover;}
+.menu-thumb.empty{color:var(--gold-deep); opacity:.55;}
+.menu-info{flex:1; min-width:0;}
+.menu-info .name{font-family:var(--serif); font-size:16.5px; font-weight:600; margin-bottom:2px;}
+.menu-info .desc{font-size:12.8px; color:var(--charcoal-faint); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:8px;}
+.menu-info .row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+.menu-unavailable{opacity:.5;}
+.qty-stepper{display:flex; align-items:center; gap:10px; background:var(--ivory); border-radius:999px; padding:4px;}
+.qty-stepper button{width:28px; height:28px; border-radius:50%; border:none; background:var(--white); box-shadow:var(--shadow-sm); cursor:pointer; font-size:15px; display:flex; align-items:center; justify-content:center;}
+.add-btn{width:36px; height:36px; border-radius:50%; background:var(--charcoal); color:var(--gold-light); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-sm); transition:transform .15s ease;}
+.add-btn:active{transform:scale(.9);}
+
+.cart-fab{
+  position:fixed; left:50%; bottom:84px; transform:translateX(-50%); max-width:440px; width:calc(100% - 40px);
+  background:var(--charcoal); color:var(--white); border-radius:999px; padding:14px 20px; display:flex; align-items:center;
+  justify-content:space-between; box-shadow:var(--shadow-lg); cursor:pointer; z-index:50; animation:fabIn .3s ease both;
+}
+@keyframes fabIn{from{opacity:0; transform:translate(-50%, 10px);} to{opacity:1; transform:translate(-50%,0);}}
+.cart-fab .left{display:flex; align-items:center; gap:10px;}
+.cart-fab .count{background:var(--gold); color:var(--white); width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;}
+
+/* bottom tab bar (mobile-first) */
+.bottombar{
+  position:fixed; left:0; right:0; bottom:0; z-index:60; padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(250,247,241,.85); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-top:1px solid var(--line);
+  display:flex; justify-content:space-around; max-width:480px; margin:0 auto;
+}
+.bb-item{display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--charcoal-faint); padding:4px 14px; border-radius:14px; transition:all .2s ease; position:relative;}
+.bb-item.active{color:var(--charcoal);}
+.bb-item span{font-size:10.5px; font-weight:600; letter-spacing:.02em;}
+.bb-item .ind{position:absolute; top:-2px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--gold-deep);}
+
+/* ============================= STEPPER (order tracking) ============================= */
+.stepper{display:flex; align-items:flex-start; padding:8px 4px;}
+.step{flex:1; text-align:center; position:relative;}
+.step .node{width:34px; height:34px; border-radius:50%; margin:0 auto 8px; display:flex; align-items:center; justify-content:center; background:var(--beige); color:var(--charcoal-faint); font-size:13px; font-weight:700; border:2px solid var(--beige); transition:all .3s ease; position:relative; z-index:2;}
+.step.done .node{background:var(--charcoal); color:var(--gold-light); border-color:var(--charcoal);}
+.step.current .node{background:var(--gold); color:var(--white); border-color:var(--gold); box-shadow:0 0 0 5px rgba(182,145,75,.18);}
+.step .label{font-size:11px; font-weight:600; color:var(--charcoal-faint);}
+.step.done .label,.step.current .label{color:var(--charcoal);}
+.step .bar{position:absolute; top:17px; left:-50%; width:100%; height:2px; background:var(--beige); z-index:1;}
+.step:first-child .bar{display:none;}
+.step.done .bar{background:var(--charcoal);}
+
+/* ============================= STAFF SHELLS (kitchen / reception) ============================= */
+.staff-tag{font-size:10px; letter-spacing:.14em; text-transform:uppercase; padding:5px 11px; border-radius:999px; background:var(--charcoal); color:var(--gold-light); font-weight:600;}
+.staff-grid{display:grid; gap:16px; padding:18px 20px 60px;}
+.kanban{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; overflow-x:auto; padding-bottom:8px;}
+@media (max-width:880px){.kanban{grid-template-columns:1fr; gap:22px;}}
+.kcol-head{display:flex; align-items:center; justify-content:space-between; padding:0 4px 10px;}
+.kcol-head .t{font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--charcoal-soft);}
+.kcol-head .n{font-size:12px; color:var(--charcoal-faint); background:var(--beige); padding:2px 9px; border-radius:999px;}
+.kcards{display:flex; flex-direction:column; gap:10px; min-height:40px;}
+.kcard{padding:14px; border-radius:16px; cursor:default;}
+.kcard.is-new{animation:newpulse 2.2s ease 1;}
+@keyframes newpulse{0%{box-shadow:0 0 0 0 rgba(182,145,75,.5);} 100%{box-shadow:0 0 0 14px rgba(182,145,75,0);}}
+.kcard .top{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+.kcard .room-mini{font-family:var(--serif); font-weight:700; font-size:15px; background:var(--charcoal); color:var(--gold-light); padding:3px 10px; border-radius:8px;}
+.kcard .time{font-size:11px; color:var(--charcoal-faint);}
+.kcard ul{list-style:none; margin:0 0 10px; padding:0; font-size:13px; color:var(--charcoal-soft);}
+.kcard ul li{display:flex; justify-content:space-between; padding:2px 0;}
+.kcard .total{font-weight:700; font-size:13.5px; margin-bottom:10px;}
+
+.table-list{display:flex; flex-direction:column; gap:10px;}
+.trow{display:grid; grid-template-columns:74px 1fr 110px 110px 90px; gap:10px; align-items:center; padding:14px 16px; border-radius:14px;}
+@media (max-width:760px){.trow{grid-template-columns:1fr; gap:6px;}}
+.trow .lbl{display:none; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--charcoal-faint);}
+@media (max-width:760px){.trow .lbl{display:block;}}
+
+.room-overview-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:12px;}
+.room-tile{padding:16px 14px; border-radius:16px; text-align:center; cursor:pointer; transition:all .2s ease;}
+.room-tile:hover{transform:translateY(-2px);}
+.room-tile .num{font-family:var(--serif); font-size:21px; font-weight:700;}
+.room-tile .stat{font-size:10px; letter-spacing:.06em; text-transform:uppercase; margin-top:5px; color:var(--charcoal-faint);}
+.room-tile.has-active{background:linear-gradient(160deg, #fff, var(--beige)); border-color:var(--gold);}
+
+.qr-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:16px;}
+.qr-card{padding:18px; text-align:center; border-radius:18px;}
+.qr-card .qrbox{background:#fff; padding:8px; border-radius:12px; display:inline-block; margin-bottom:10px;}
+.qr-card .num{font-family:var(--serif); font-weight:700; font-size:18px;}
+
+/* room selector (landing demo) */
+.room-pick-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; padding:4px 0 10px;}
+@media (max-width:420px){.room-pick-grid{grid-template-columns:repeat(4,1fr);}}
+.room-pick{padding:14px 4px; text-align:center; border-radius:13px; cursor:pointer; font-family:var(--serif); font-weight:700; font-size:14px; transition:all .18s ease;}
+.room-pick:hover{background:var(--charcoal); color:var(--gold-light); transform:translateY(-2px);}
+
+/* ============================= FORMS / MODAL ============================= */
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:11.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--charcoal-faint); margin-bottom:7px;}
+.field input, .field select, .field textarea{
+  width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--white);
+  font-family:inherit; font-size:14.5px; color:var(--charcoal); transition:border-color .2s ease;
+}
+.field input:focus, .field select:focus, .field textarea:focus{border-color:var(--gold); outline:none;}
+.field textarea{resize:vertical; min-height:70px;}
+.field-row{display:flex; gap:12px;}
+.field-row .field{flex:1;}
+.switch{display:flex; align-items:center; gap:10px; cursor:pointer;}
+.switch .track{width:42px; height:24px; border-radius:999px; background:var(--beige-deep); position:relative; transition:background .2s ease;}
+.switch .track::after{content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:var(--shadow-sm); transition:transform .2s ease;}
+.switch.on .track{background:var(--green);}
+.switch.on .track::after{transform:translateX(18px);}
+
+.modal-overlay{position:fixed; inset:0; background:rgba(33,29,23,.45); backdrop-filter:blur(3px); z-index:300; display:flex; align-items:flex-end; justify-content:center; animation:fadein .2s ease both;}
+@media (min-width:680px){.modal-overlay{align-items:center;}}
+.modal{
+  background:var(--ivory); border-radius:26px 26px 0 0; width:100%; max-width:520px; max-height:88vh; overflow-y:auto;
+  padding:26px 22px 30px; box-shadow:var(--shadow-lg); animation:modalup .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@media (min-width:680px){.modal{border-radius:24px; margin-bottom:0;}}
+@keyframes modalup{from{transform:translateY(40px); opacity:0;} to{transform:none; opacity:1;}}
+.modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+
+.empty-state{padding:50px 20px; text-align:center; color:var(--charcoal-faint);}
+.empty-state .ico{margin-bottom:14px; opacity:.6;}
+
+.divider{height:1px; background:var(--line); margin:16px 0;}
+.summary-row{display:flex; justify-content:space-between; font-size:13.5px; padding:5px 0; color:var(--charcoal-soft);}
+.summary-row.total{font-size:16px; font-weight:700; color:var(--charcoal); padding-top:10px; border-top:1px dashed var(--line); margin-top:6px;}
+
+.landing-wrap{min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px;}
+.landing-card{max-width:460px; width:100%; text-align:center;}
+.landing-hero-img{height:230px; border-radius:24px; overflow:hidden; margin-bottom:26px; position:relative; box-shadow:var(--shadow-lg);}
+.landing-hero-img img{width:100%; height:100%; object-fit:cover;}
+.landing-hero-img::after{content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(33,29,23,0), rgba(33,29,23,.55));}
+.landing-hero-img .tag{position:absolute; left:18px; bottom:16px; color:#fff; text-align:left;}
+.choice-row{display:flex; gap:12px; margin-top:22px;}
+.choice-row .btn{flex:1;}
+.staff-link{margin-top:30px; font-size:12.5px; color:var(--charcoal-faint); cursor:pointer; text-decoration:underline; text-decoration-color:var(--line);}
+
+.print-only{display:none;}
+@media print{
+  .topbar,.tabs,.bottombar,.no-print{display:none !important;}
+  .print-only{display:block;}
+  body{background:#fff;}
+}
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+<div id="app"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+<script>
+/* =====================================================================
+   AURUM — In-Suite Dining
+   Single-file prototype. Uses Claude's artifact storage (window.storage)
+   for shared state across guest / kitchen / reception views. Falls back
+   to an in-memory store (this browser tab only) if that API is absent,
+   e.g. when this file is opened outside the Claude.ai artifact host.
+   ===================================================================== */
+
+/* ---------------------------- storage shim ---------------------------- */
+(function(){
+  if (window.storage) return;
+  var mem = {};
+  function k(key, shared){ return (shared ? 'shared:' : 'priv:') + key; }
+  window.storage = {
+    get: function(key, shared){
+      return new Promise(function(resolve, reject){
+        var kk = k(key, !!shared);
+        if (!(kk in mem)) { reject(new Error('not found')); return; }
+        resolve({ key: key, value: mem[kk], shared: !!shared });
+      });
+    },
+    set: function(key, value, shared){
+      return new Promise(function(resolve){
+        mem[k(key, !!shared)] = value;
+        resolve({ key: key, value: value, shared: !!shared });
+      });
+    },
+    delete: function(key, shared){
+      return new Promise(function(resolve){
+        var kk = k(key, !!shared);
+        var existed = kk in mem;
+        delete mem[kk];
+        resolve({ key: key, deleted: existed, shared: !!shared });
+      });
+    },
+    list: function(prefix, shared){
+      return new Promise(function(resolve){
+        var pre = (shared ? 'shared:' : 'priv:') + (prefix || '');
+        var keys = Object.keys(mem).filter(function(x){ return x.indexOf(pre) === 0; })
+          .map(function(x){ return x.slice((shared ? 'shared:' : 'priv:').length); });
+        resolve({ keys: keys, prefix: prefix || '', shared: !!shared });
+      });
+    }
+  };
+})();
+
+/* ---------------------------- constants ---------------------------- */
+function range(a,b){ var r=[]; for(var i=a;i<=b;i++) r.push(String(i)); return r; }
+var FLOORS = [
+  { label:'Floor 1', rooms: range(101,115) },
+  { label:'Floor 2', rooms: range(201,216) }
+];
+var ALL_ROOMS = FLOORS.reduce(function(acc,f){ return acc.concat(f.rooms); }, []);
+
+var CATEGORIES = [
+  { id:'breakfast', label:'Breakfast', icon:'cup' },
+  { id:'starters',  label:'Starters',  icon:'leaf' },
+  { id:'main',      label:'Main Course', icon:'cutlery' },
+  { id:'dessert',   label:'Dessert',   icon:'sparkle' },
+  { id:'beverage',  label:'Beverages', icon:'glass' }
+];
+
+var WIKI = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+var IMG = {
+  hero:        WIKI + 'Hotel-suite-living-room.jpg?width=1400',
+  benedict:    WIKI + 'Eggs_Benedict_at_Delmonico%27s.jpg?width=900',
+  hearty:      WIKI + 'Holiday_Inn_American_Breakfast.jpg?width=900',
+  caesar:      WIKI + 'Caesar_salad_paris.jpg?width=900',
+  filet:       WIKI + 'Bone-in_filet_mignon_from_Ruth%27s_Chris.jpg?width=900',
+  salmon:      WIKI + 'Grilled_plated_salmon_fillet.jpg?width=900',
+  fondant:     WIKI + 'Chocolate_Fondant.jpg?width=900',
+  chocCake:    WIKI + '8_Texture_Chocolate_Cake.jpg?width=900',
+  cocktail:    WIKI + 'Elegant_cocktail_garnished_with_citrus_twist_presented_in_a_stylish_glass_on_a_wooden_bar.jpg?width=900',
+  cappuccino:  WIKI + '%288-365%29_The_perfect_cappuccino_%285168115640%29.jpg?width=900'
+};
+
+var DEFAULT_MENU = [
+  { id:'m1',  name:'Classic Eggs Benedict', description:'Poached eggs, Canadian bacon, English muffin, hollandaise.', price:24, category:'breakfast', image:IMG.benedict, available:true },
+  { id:'m2',  name:'The Grand Continental', description:'Eggs, smoked bacon, roasted tomato, golden hash, artisan toast.', price:28, category:'breakfast', image:IMG.hearty, available:true },
+  { id:'m3',  name:'Orange Juice & Pastry Basket', description:'Fresh-pressed orange juice with a basket of morning pastries.', price:14, category:'breakfast', image:'', available:true },
+  { id:'m4',  name:'Caesar Salad Royale', description:'Romaine, shaved parmesan, sourdough croutons, anchovy dressing.', price:19, category:'starters', image:IMG.caesar, available:true },
+  { id:'m5',  name:'Soup of the Day', description:'Prepared fresh from the chef\u2019s seasonal selection.', price:16, category:'starters', image:'', available:true },
+  { id:'m6',  name:'Filet Mignon, 45-Day Aged', description:'Grilled to your liking, truffle jus, roasted root vegetables.', price:58, category:'main', image:IMG.filet, available:true },
+  { id:'m7',  name:'Grilled Atlantic Salmon', description:'Citrus beurre blanc, charred asparagus, fennel.', price:42, category:'main', image:IMG.salmon, available:true },
+  { id:'m8',  name:'Wild Mushroom Truffle Risotto', description:'Arborio rice, seasonal wild mushrooms, shaved truffle. Vegetarian.', price:36, category:'main', image:'', available:true },
+  { id:'m9',  name:'Warm Chocolate Fondant', description:'Molten centre, vanilla bean ice cream, gold leaf.', price:18, category:'dessert', image:IMG.fondant, available:true },
+  { id:'m10', name:'Eight-Texture Chocolate Cake', description:'Layers of mousse, ganache, cr\u00e9meux and praline.', price:20, category:'dessert', image:IMG.chocCake, available:true },
+  { id:'m11', name:'The Aurum Signature Cocktail', description:'Champagne-gold spirit blend, citrus, aromatic bitters.', price:22, category:'beverage', image:IMG.cocktail, available:true },
+  { id:'m12', name:'Cappuccino', description:'Single-origin espresso, steamed milk, classic foam art.', price:9,  category:'beverage', image:IMG.cappuccino, available:true }
+];
+
+var STATUS_FLOW = ['received','preparing','ready','delivered'];
+var STATUS_LABELS = { received:'Received', preparing:'Preparing', ready:'Ready', delivered:'Delivered' };
+var NEXT_ACTION = {
+  received:  { label:'Start Preparing', to:'preparing' },
+  preparing: { label:'Mark Ready',      to:'ready' },
+  ready:     { label:'Mark Delivered',  to:'delivered' }
+};
+
+/* ---------------------------- state ---------------------------- */
+var App = window.App = {};
+var CARTS = {};      // room -> [{id, qty}]
+var NOTES = {};      // room -> string
+var ACTIVE_CAT = 'all';
+var POLL_TIMER = null;
+
+/* ---------------------------- icons ---------------------------- */
+function ICON(name, size){
+  size = size || 20;
+  var attrs = 'width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block"';
+  var P = {
+    cutlery:'<path d="M7 2v8a2 2 0 1 0 4 0V2M9 10v12M16 2c-1.6 1.6-2.2 3.2-2.2 5.2s.6 3.6 2.2 5.2v9.6"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+    truck:'<path d="M2.5 7h11v9h-11z"/><path d="M13.5 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/>',
+    receipt:'<path d="M6 2h12v20l-2-1.4L14 22l-2-1.4L10 22l-2-1.4L6 22z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h4"/>',
+    bell:'<path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5 1.5 6.5h-15C4.5 15 6 14 6 10z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    edit:'<path d="M4 17.5V20h2.5L19 7.5 16.5 5z"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-4-4 3-3-2-5 4"/>',
+    back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    chevron:'<path d="M9 6l6 6-6 6"/>',
+    door:'<rect x="6" y="3" width="12" height="18" rx="1"/><circle cx="14.5" cy="12" r="1"/>',
+    sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    cup:'<path d="M4 4h13v6a6.5 6.5 0 0 1-13 0z"/><path d="M17 7h2.3a2 2 0 0 1 0 4H17M4 21h13"/>',
+    leaf:'<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19c0-5 2-8 6-10"/>',
+    glass:'<path d="M6 3h12l-1.5 9a4.5 4.5 0 0 1-9 0z"/><path d="M12 12v9M8 21h8"/>'
+  };
+  return '<svg '+attrs+'>'+(P[name]||'')+'</svg>';
+}
+
+/* ---------------------------- helpers ---------------------------- */
+function esc(s){ return (s===null||s===undefined?'':String(s)).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function round2(n){ return Math.round((n+Number.EPSILON)*100)/100; }
+function formatMoney(n){ return '$'+round2(n).toFixed(2); }
+function uid(prefix){ return prefix+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function timeAgo(iso){
+  var diff = Date.now() - new Date(iso).getTime();
+  var m = Math.floor(diff/60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m+' min ago';
+  var h = Math.floor(m/60);
+  if (h < 24) return h+'h '+(m%60)+'m ago';
+  return Math.floor(h/24)+'d ago';
+}
+function fmtClock(iso){ var d=new Date(iso); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+function fmtDate(iso){ var d=new Date(iso); return d.toLocaleDateString([], {month:'short', day:'numeric'}) + ' \u00b7 ' + fmtClock(iso); }
+function timeOfDay(){ var h = new Date().getHours(); return h<12 ? 'morning' : (h<18 ? 'afternoon' : 'evening'); }
+
+function toast(msg){
+  var wrap = document.getElementById('toastWrap');
+  if(!wrap) return;
+  var el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = '<span class="tdot">'+ICON('check',15)+'</span><span>'+esc(msg)+'</span>';
+  wrap.appendChild(el);
+  setTimeout(function(){
+    el.style.transition = 'opacity .3s ease, transform .3s ease';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(8px)';
+    setTimeout(function(){ el.remove(); }, 300);
+  }, 2600);
+}
+
+function openModal(innerHtml){
+  closeModal();
+  var ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'modalOverlay';
+  ov.onclick = function(e){ if(e.target===ov) closeModal(); };
+  ov.innerHTML = '<div class="modal">'+innerHtml+'</div>';
+  document.body.appendChild(ov);
+}
+function closeModal(){ var ov = document.getElementById('modalOverlay'); if(ov) ov.remove(); }
+window.closeModal = closeModal;
+
+function emptyWrap(ic, title, sub){
+  return '<div class="empty-state"><div class="ico">'+ICON(ic,40)+'</div><h3 style="margin-bottom:6px;">'+esc(title)+'</h3><p>'+esc(sub)+'</p></div>';
+}
+function tabBtn(label, key, path, active){
+  return '<div class="tab'+(active===key?' active':'')+'" onclick="navigate(\''+path+'\')">'+label+'</div>';
+}
+
+/* ---------------------------- storage data layer ---------------------------- */
+function getJSON(key, shared){
+  return window.storage.get(key, !!shared).then(function(r){ return r ? JSON.parse(r.value) : null; }).catch(function(){ return null; });
+}
+function setJSON(key, value, shared){
+  return window.storage.set(key, JSON.stringify(value), !!shared).then(function(r){ return !!r; }).catch(function(e){ console.error('storage set failed', e); return false; });
+}
+function listKeysWith(prefix, shared){
+  return window.storage.list(prefix, !!shared).then(function(r){ return (r && r.keys) ? r.keys : []; }).catch(function(){ return []; });
+}
+
+function getMenu(){
+  return getJSON('menu-items-v1', true).then(function(m){
+    if (m && Array.isArray(m) && m.length) return m;
+    return setJSON('menu-items-v1', DEFAULT_MENU, true).then(function(){ return DEFAULT_MENU.slice(); });
+  });
+}
+function saveMenu(arr){ return setJSON('menu-items-v1', arr, true); }
+
+function listAllOrders(){
+  return listKeysWith('order:', true).then(function(keys){
+    return Promise.all(keys.map(function(k){ return getJSON(k, true); })).then(function(list){
+      list = list.filter(function(o){ return !!o; });
+      list.sort(function(a,b){ return new Date(b.createdAt) - new Date(a.createdAt); });
+      return list;
+    });
+  });
+}
+
+function cartTotalFor(room, menu){
+  var items = CARTS[room] || [];
+  return items.reduce(function(s,ci){ var m = menu.find(function(x){ return x.id===ci.id; }); return s + (m ? m.price*ci.qty : 0); }, 0);
+}
+
+/* ---------------------------- router ---------------------------- */
+function parseRoute(){
+  var h = (location.hash || '').replace(/^#\/?/, '');
+  var parts = h.split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0]==='guest') return { view:'guest', room: parts[1]||null, tab: parts[2]||'menu' };
+  if (parts[0]==='kitchen') return { view:'kitchen', tab: parts[1]||'orders' };
+  if (parts[0]==='reception') return { view:'reception', tab: parts[1]||'orders' };
+  return { view:'landing' };
+}
+function navigate(path){ location.hash = '#'+path; }
+window.navigate = navigate;
+
+/* ---------------------------- render dispatcher ---------------------------- */
+function render(){
+  var route = parseRoute();
+  var app = document.getElementById('app');
+  var work;
+  if (route.view==='guest' && route.room) work = renderGuest(route);
+  else if (route.view==='kitchen') work = renderKitchen(route);
+  else if (route.view==='reception') work = renderReception(route);
+  else work = Promise.resolve(renderLanding());
+
+  return work.then(function(html){
+    app.innerHTML = html;
+    app.style.animation = 'none';
+    requestAnimationFrame(function(){ app.style.animation = ''; });
+    afterRender(route);
+  });
+}
+function afterRender(route){
+  window.scrollTo(0,0);
+  if (route.view==='reception' && route.tab==='qrcodes') generateQRCodes();
+}
+function startPolling(){
+  if (POLL_TIMER) clearInterval(POLL_TIMER);
+  POLL_TIMER = setInterval(function(){
+    if (document.getElementById('modalOverlay')) return;
+    var route = parseRoute();
+    if (route.view==='kitchen' || route.view==='reception' || (route.view==='guest' && route.tab==='track')) render();
+  }, 6000);
+}
+
+/* ============================================================
+   LANDING
+   ============================================================ */
+function renderLanding(){
+  return ''
+  +'<div class="landing-wrap">'
+    +'<div class="landing-card">'
+      +'<div class="landing-hero-img"><img src="'+IMG.hero+'" alt="Aurum suite"><div class="tag"><div class="eyebrow" style="color:var(--gold-light)">For the discerning traveller</div><h1 style="color:#fff; font-size:30px;">AURUM</h1></div></div>'
+      +'<p class="eyebrow" style="margin-bottom:10px;">In-Suite Dining</p>'
+      +'<h2 class="h-section" style="margin-bottom:10px;">An exquisite meal,<br>delivered to your door.</h2>'
+      +'<p>Scan the QR code in your suite to begin \u2014 your room is detected automatically, no typing required.</p>'
+      +'<div class="choice-row"><button class="btn btn-gold btn-block" onclick="App.showRoomPicker()">'+ICON('door',16)+' I\u2019m a Guest</button></div>'
+      +'<div id="roomPickArea"></div>'
+      +'<div class="staff-link" onclick="App.openStaffPicker()">Staff access \u2014 Kitchen &amp; Reception</div>'
+    +'</div>'
+  +'</div>';
+}
+App.showRoomPicker = function(){
+  var area = document.getElementById('roomPickArea');
+  if (area.dataset.open==='1'){ area.dataset.open='0'; area.innerHTML=''; return; }
+  area.dataset.open='1';
+  var rows = FLOORS.map(function(f){
+    var picks = f.rooms.map(function(r){ return '<div class="room-pick glass" onclick="App.enterRoom(\''+r+'\')">'+r+'</div>'; }).join('');
+    return '<p class="eyebrow" style="text-align:left; margin:18px 0 8px;">'+f.label+'</p><div class="room-pick-grid">'+picks+'</div>';
+  }).join('');
+  area.innerHTML = '<div style="margin-top:8px;">'+rows+'<p class="muted" style="font-size:11.5px; margin-top:10px;">Demo only \u2014 in production, each room\u2019s printed QR code opens this link directly.</p></div>';
+};
+App.enterRoom = function(room){ navigate('/guest/'+room+'/menu'); };
+App.openStaffPicker = function(){
+  openModal(''
+    +'<div class="modal-head"><h3>Staff Access</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div>'
+    +'<p style="margin-bottom:18px;">Choose your dashboard.</p>'
+    +'<div style="display:flex; flex-direction:column; gap:10px;">'
+      +'<button class="btn btn-dark btn-block" onclick="closeModal(); navigate(\'/kitchen/orders\')">'+ICON('cutlery',16)+' Kitchen Dashboard</button>'
+      +'<button class="btn btn-ghost btn-block" onclick="closeModal(); navigate(\'/reception/orders\')">'+ICON('bell',16)+' Reception Desk</button>'
+    +'</div>'
+  );
+};
+
+/* ============================================================
+   GUEST
+   ============================================================ */
+function renderGuest(route){
+  var room = route.room, tab = route.tab;
+  return getMenu().then(function(menu){
+    var contentP;
+    if (tab==='cart') contentP = Promise.resolve(renderGuestCart(room, menu));
+    else if (tab==='track') contentP = renderGuestTrack(room);
+    else if (tab==='history') contentP = renderGuestHistory(room);
+    else contentP = Promise.resolve(renderGuestMenu(room, menu));
+
+    return contentP.then(function(content){
+      var cartCount = (CARTS[room]||[]).reduce(function(s,i){ return s+i.qty; }, 0);
+      var cartSubtotal = cartTotalFor(room, menu);
+      var fab = '';
+      if (tab==='menu' && cartCount>0){
+        fab = '<div class="cart-fab" onclick="navigate(\'/guest/'+room+'/cart\')">'
+          +'<div class="left">'+ICON('receipt',18)+'<span>'+cartCount+' item'+(cartCount>1?'s':'')+'</span></div>'
+          +'<div style="display:flex; align-items:center; gap:10px;"><strong>'+formatMoney(cartSubtotal)+'</strong>'+ICON('chevron',16)+'</div>'
+        +'</div>';
+      }
+      return ''
+      +'<div class="guest-shell" style="max-width:480px; margin:0 auto; padding-bottom:100px;">'
+        +'<div class="topbar"><div class="topbar-inner">'
+          +'<div class="brandmark" onclick="navigate(\'\')"><div class="glyph">A</div><div><div class="word">AURUM</div><div class="sub">In-Suite Dining</div></div></div>'
+          +'<div class="keycard" onclick="App.openSwitchRoom()"><div><div class="kc-label">Room</div><div class="kc-num">'+esc(room)+'</div></div></div>'
+        +'</div></div>'
+        +content
+      +'</div>'
+      +fab
+      +'<div class="bottombar">'
+        +bbItem('menu','cutlery','Menu',room,tab)
+        +bbItem('cart','receipt','Cart',room,tab,cartCount)
+        +bbItem('track','truck','Track',room,tab)
+        +bbItem('history','clock','History',room,tab)
+      +'</div>';
+    });
+  });
+}
+function bbItem(key, ic, label, room, tab, badge){
+  var active = tab===key;
+  return '<div class="bb-item'+(active?' active':'')+'" onclick="navigate(\'/guest/'+room+'/'+key+'\')">'+ICON(ic,21)+'<span>'+label+'</span>'+(badge?'<div class="ind"></div>':'')+'</div>';
+}
+App.openSwitchRoom = function(){
+  var rows = FLOORS.map(function(f){
+    var picks = f.rooms.map(function(r){ return '<div class="room-pick glass" onclick="closeModal(); navigate(\'/guest/'+r+'/menu\')">'+r+'</div>'; }).join('');
+    return '<p class="eyebrow" style="margin:14px 0 8px;">'+f.label+'</p><div class="room-pick-grid">'+picks+'</div>';
+  }).join('');
+  openModal('<div class="modal-head"><h3>Switch Room</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div><p style="margin-bottom:14px;">For demo purposes only.</p>'+rows);
+};
+
+function renderGuestMenu(room, menu){
+  var cats = [{id:'all', label:'All', icon:'sparkle'}].concat(CATEGORIES);
+  var chips = cats.map(function(c){ return '<div class="cat-chip'+(ACTIVE_CAT===c.id?' active':'')+'" onclick="App.setCat(\''+c.id+'\')">'+ICON(c.icon,15)+' '+c.label+'</div>'; }).join('');
+  var groups = (ACTIVE_CAT==='all' ? CATEGORIES : CATEGORIES.filter(function(c){ return c.id===ACTIVE_CAT; }))
+    .map(function(c){ return { cat:c, items: menu.filter(function(m){ return m.category===c.id; }) }; })
+    .filter(function(g){ return g.items.length; });
+  var sections = groups.map(function(g){
+    var rows = g.items.map(function(item){ return menuItemRow(room, item); }).join('');
+    return '<p class="eyebrow" style="padding:14px 4px 2px;">'+g.cat.label+'</p>'+rows;
+  }).join('');
+  return ''
+  +'<div class="hero"><img src="'+IMG.hero+'" alt=""><div class="hero-content"><div class="eyebrow">Good '+timeOfDay()+', Room '+esc(room)+'</div><h1 class="h-hero">Tonight\u2019s Menu</h1></div></div>'
+  +'<div class="cat-row">'+chips+'</div>'
+  +'<div class="menu-list">'+(sections || emptyWrap('photo','Nothing on the menu yet','Please check back shortly.'))+'</div>';
+}
+function menuItemRow(room, item){
+  var cartItem = (CARTS[room]||[]).find(function(c){ return c.id===item.id; });
+  var qty = cartItem ? cartItem.qty : 0;
+  var thumb = item.image ? ('<img src="'+item.image+'" alt="">') : ICON('photo',26);
+  var control;
+  if (!item.available) control = '<span class="badge badge-received">Unavailable</span>';
+  else if (qty>0) control = '<div class="qty-stepper"><button onclick="App.cartDelta(\''+room+'\',\''+item.id+'\',-1)">\u2212</button><strong style="min-width:14px; text-align:center;">'+qty+'</strong><button onclick="App.cartDelta(\''+room+'\',\''+item.id+'\',1)">+</button></div>';
+  else control = '<button class="add-btn" onclick="App.cartDelta(\''+room+'\',\''+item.id+'\',1)">'+ICON('plus',18)+'</button>';
+  return '<div class="card menu-item'+(item.available?'':' menu-unavailable')+'">'
+    +'<div class="menu-thumb'+(item.image?'':' empty')+'">'+thumb+'</div>'
+    +'<div class="menu-info"><div class="name">'+esc(item.name)+'</div><div class="desc">'+esc(item.description||'')+'</div>'
+    +'<div class="row"><span class="price">'+formatMoney(item.price)+'</span>'+control+'</div></div>'
+  +'</div>';
+}
+App.setCat = function(id){ ACTIVE_CAT = id; render(); };
+App.cartDelta = function(room, itemId, delta){
+  CARTS[room] = CARTS[room] || [];
+  var row = CARTS[room].find(function(c){ return c.id===itemId; });
+  if (!row){ row = {id:itemId, qty:0}; CARTS[room].push(row); }
+  row.qty += delta;
+  if (row.qty<=0) CARTS[room] = CARTS[room].filter(function(c){ return c.id!==itemId; });
+  render();
+};
+
+function renderGuestCart(room, menu){
+  var items = CARTS[room]||[];
+  if (!items.length) return emptyWrap('receipt','Your cart is empty','Add dishes from the menu to begin your order.');
+  var rows = items.map(function(ci){
+    var m = menu.find(function(x){ return x.id===ci.id; });
+    if (!m) return '';
+    return '<div class="card menu-item" style="padding:12px 14px;">'
+      +'<div class="menu-thumb'+(m.image?'':' empty')+'" style="width:56px;height:56px;">'+(m.image?('<img src="'+m.image+'">'):ICON('photo',20))+'</div>'
+      +'<div class="menu-info"><div class="name" style="font-size:14.5px;">'+esc(m.name)+'</div>'
+      +'<div class="row" style="margin-top:6px;"><span class="price" style="font-size:14px;">'+formatMoney(m.price*ci.qty)+'</span>'
+      +'<div class="qty-stepper"><button onclick="App.cartDelta(\''+room+'\',\''+m.id+'\',-1)">\u2212</button><strong>'+ci.qty+'</strong><button onclick="App.cartDelta(\''+room+'\',\''+m.id+'\',1)">+</button></div></div></div>'
+    +'</div>';
+  }).join('');
+  var subtotal = round2(cartTotalFor(room, menu)), service = round2(subtotal*0.10), tax = round2(subtotal*0.08), total = round2(subtotal+service+tax);
+  return ''
+  +'<div style="padding:18px 20px 4px;"><h2 class="h-section">Your Order</h2></div>'
+  +'<div class="menu-list" style="padding-top:6px;">'+rows
+    +'<div class="card" style="padding:16px;"><label style="display:block; font-size:11.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--charcoal-faint); margin-bottom:8px;">Special instructions</label>'
+    +'<textarea placeholder="Allergies, spice preference, timing requests\u2026" oninput="App.setNotes(\''+room+'\', this.value)">'+esc(NOTES[room]||'')+'</textarea></div>'
+    +'<div class="card" style="padding:18px;">'
+      +'<div class="summary-row"><span>Subtotal</span><span>'+formatMoney(subtotal)+'</span></div>'
+      +'<div class="summary-row"><span>Service charge (10%)</span><span>'+formatMoney(service)+'</span></div>'
+      +'<div class="summary-row"><span>Tax (8%)</span><span>'+formatMoney(tax)+'</span></div>'
+      +'<div class="summary-row total"><span>Total</span><span>'+formatMoney(total)+'</span></div>'
+    +'</div>'
+    +'<button class="btn btn-gold btn-block" style="margin-top:6px;" onclick="App.placeOrder(\''+room+'\')">'+ICON('check',17)+' Place Order \u2014 Room '+esc(room)+'</button>'
+  +'</div>';
+}
+App.setNotes = function(room, val){ NOTES[room] = val; };
+App.placeOrder = function(room){
+  var items = CARTS[room]||[];
+  if (!items.length) return;
+  getMenu().then(function(menu){
+    var lineItems = items.map(function(ci){ var m = menu.find(function(x){ return x.id===ci.id; }); return { id:ci.id, name:m.name, price:m.price, qty:ci.qty }; });
+    var subtotal = round2(lineItems.reduce(function(s,i){ return s+i.price*i.qty; }, 0));
+    var serviceCharge = round2(subtotal*0.10);
+    var tax = round2(subtotal*0.08);
+    var total = round2(subtotal+serviceCharge+tax);
+    var id = uid('ord');
+    var now = new Date().toISOString();
+    var order = { id:id, room:room, items:lineItems, notes:(NOTES[room]||'').trim(), subtotal:subtotal, serviceCharge:serviceCharge, tax:tax, total:total, status:'received', createdAt:now, updatedAt:now, billGenerated:false, paid:false };
+    return setJSON('order:'+id, order, true).then(function(ok){
+      if (ok){ CARTS[room]=[]; NOTES[room]=''; toast('Order sent to the kitchen \u2014 Room '+room); navigate('/guest/'+room+'/track'); }
+      else toast('Could not place order \u2014 please try again');
+    });
+  });
+};
+
+function renderGuestTrack(room){
+  return listAllOrders().then(function(all){
+    var active = all.filter(function(o){ return o.room===room && o.status!=='delivered'; });
+    if (!active.length) return emptyWrap('truck','No active orders','Your live order status will appear here once you place an order.');
+    var sections = active.map(function(o){ return trackCard(o); }).join('<div class="divider"></div>');
+    return '<div style="padding:18px 20px 4px;"><h2 class="h-section">Track Your Order</h2></div><div class="menu-list" style="padding-top:6px;">'+sections+'</div>';
+  });
+}
+function trackCard(o){
+  var idx = STATUS_FLOW.indexOf(o.status);
+  var stepHtml = STATUS_FLOW.map(function(s,i){
+    var cls = i<idx ? 'done' : (i===idx ? 'current' : '');
+    return '<div class="step '+cls+'"><div class="bar"></div><div class="node">'+(i<idx ? ICON('check',14) : (i+1))+'</div><div class="label">'+STATUS_LABELS[s]+'</div></div>';
+  }).join('');
+  var itemsList = o.items.map(function(i){ return '<li><span>'+i.qty+' \u00d7 '+esc(i.name)+'</span><span>'+formatMoney(i.price*i.qty)+'</span></li>'; }).join('');
+  var billBtn = o.billGenerated
+    ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="App.viewBill(\''+o.id+'\')">'+ICON('receipt',14)+' View Bill</button>'
+    : '<p class="muted" style="margin-top:10px; font-size:12px;">Your bill will appear automatically once your meal is prepared.</p>';
+  return '<div class="card" style="padding:18px;">'
+    +'<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">'
+      +'<span class="badge badge-'+o.status+'"><span class="dot"></span>'+STATUS_LABELS[o.status]+'</span>'
+      +'<span class="muted" style="font-size:11.5px;">Placed '+timeAgo(o.createdAt)+'</span>'
+    +'</div>'
+    +'<div class="stepper">'+stepHtml+'</div>'
+    +'<ul style="margin-top:14px;">'+itemsList+'</ul>'
+    +billBtn
+  +'</div>';
+}
+function renderGuestHistory(room){
+  return listAllOrders().then(function(all){
+    var orders = all.filter(function(o){ return o.room===room; });
+    if (!orders.length) return emptyWrap('clock','No order history yet','Past orders for this room will be listed here.');
+    var rows = orders.map(function(o){
+      return '<div class="card" style="padding:16px;">'
+        +'<div style="display:flex; justify-content:space-between; align-items:center;">'
+          +'<div><div style="font-weight:600; font-size:14px;">'+fmtDate(o.createdAt)+'</div><div class="muted" style="font-size:12px;">'+o.items.length+' item'+(o.items.length>1?'s':'')+' \u00b7 '+formatMoney(o.total)+'</div></div>'
+          +'<span class="badge badge-'+o.status+'">'+STATUS_LABELS[o.status]+'</span>'
+        +'</div>'
+        +(o.billGenerated ? '<button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="App.viewBill(\''+o.id+'\')">'+ICON('receipt',14)+' View Bill</button>' : '')
+      +'</div>';
+    }).join('');
+    return '<div style="padding:18px 20px 4px;"><h2 class="h-section">Order History</h2></div><div class="menu-list" style="padding-top:6px;">'+rows+'</div>';
+  });
+}
+App.viewBill = function(orderId){
+  getJSON('order:'+orderId, true).then(function(o){
+    if (!o) return;
+    var itemsRows = o.items.map(function(i){ return '<div class="summary-row"><span>'+i.qty+' \u00d7 '+esc(i.name)+'</span><span>'+formatMoney(i.price*i.qty)+'</span></div>'; }).join('');
+    openModal(''
+      +'<div class="modal-head"><h3>Bill \u2014 Room '+esc(o.room)+'</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div>'
+      +'<p class="muted" style="margin-bottom:14px; font-size:12.5px;">Order '+fmtDate(o.createdAt)+'</p>'
+      +itemsRows
+      +'<div class="divider"></div>'
+      +'<div class="summary-row"><span>Subtotal</span><span>'+formatMoney(o.subtotal)+'</span></div>'
+      +'<div class="summary-row"><span>Service charge</span><span>'+formatMoney(o.serviceCharge)+'</span></div>'
+      +'<div class="summary-row"><span>Tax</span><span>'+formatMoney(o.tax)+'</span></div>'
+      +'<div class="summary-row total"><span>Total</span><span>'+formatMoney(o.total)+'</span></div>'
+      +'<div style="margin-top:14px; text-align:center;"><span class="badge badge-'+(o.paid?'delivered':'preparing')+'">'+(o.paid?'Paid':'Charged to room')+'</span></div>'
+      +(o.notes ? ('<p class="muted" style="margin-top:14px; font-size:12px;"><strong>Note:</strong> '+esc(o.notes)+'</p>') : '')
+    );
+  });
+};
+
+/* ============================================================
+   KITCHEN
+   ============================================================ */
+function renderKitchen(route){
+  var tab = route.tab;
+  var contentP = tab==='menu' ? renderKitchenMenu() : renderKitchenOrders();
+  return contentP.then(function(content){
+    return ''
+    +'<div class="topbar"><div class="topbar-inner">'
+      +'<div class="brandmark" onclick="navigate(\'\')"><div class="glyph">A</div><div><div class="word">AURUM</div><div class="sub">Kitchen</div></div></div>'
+      +'<div style="display:flex; align-items:center; gap:10px;"><span class="staff-tag">'+ICON('cutlery',12)+' Kitchen</span><div class="icon-btn" onclick="navigate(\'\')" title="Exit">'+ICON('logout',16)+'</div></div>'
+    +'</div>'
+    +'<div class="tabs">'
+      +tabBtn('Live Orders','orders','/kitchen/orders',tab)
+      +tabBtn('Menu Management','menu','/kitchen/menu',tab)
+    +'</div></div>'
+    +'<div class="shell">'+content+'</div>';
+  });
+}
+function renderKitchenOrders(){
+  return listAllOrders().then(function(orders){
+    var cols = [
+      {key:'received', label:'New Orders'},
+      {key:'preparing', label:'Preparing'},
+      {key:'ready', label:'Ready'},
+      {key:'delivered', label:'Delivered'}
+    ];
+    var colsHtml = cols.map(function(c){
+      var items = orders.filter(function(o){ return o.status===c.key; });
+      var cards = items.map(function(o){
+        var isNew = c.key==='received' && (Date.now()-new Date(o.createdAt).getTime())<15000;
+        var itemsList = o.items.map(function(i){ return '<li><span>'+i.qty+'\u00d7 '+esc(i.name)+'</span><span>'+formatMoney(i.price*i.qty)+'</span></li>'; }).join('');
+        var action = NEXT_ACTION[c.key];
+        return '<div class="card kcard'+(isNew?' is-new':'')+'">'
+          +'<div class="top"><span class="room-mini">'+esc(o.room)+'</span><span class="time">'+timeAgo(o.createdAt)+'</span></div>'
+          +'<ul>'+itemsList+'</ul>'
+          +'<div class="total">'+formatMoney(o.total)+'</div>'
+          +(o.notes ? ('<p class="muted" style="font-size:11.5px; margin-bottom:10px;">\u201c'+esc(o.notes)+'\u201d</p>') : '')
+          +(action ? ('<button class="btn btn-dark btn-sm btn-block" onclick="App.advanceStatus(\''+o.id+'\')">'+action.label+'</button>') : '<span class="badge badge-delivered" style="width:100%; justify-content:center;">Completed</span>')
+        +'</div>';
+      }).join('');
+      return '<div><div class="kcol-head"><span class="t">'+c.label+'</span><span class="n">'+items.length+'</span></div><div class="kcards">'+(cards || '<p class="muted" style="font-size:12.5px; padding:10px 4px;">No orders</p>')+'</div></div>';
+    }).join('');
+    return '<div class="staff-grid"><div class="kanban">'+colsHtml+'</div></div>';
+  });
+}
+App.advanceStatus = function(orderId){
+  getJSON('order:'+orderId, true).then(function(o){
+    if (!o) return;
+    var idx = STATUS_FLOW.indexOf(o.status);
+    if (idx<STATUS_FLOW.length-1){
+      o.status = STATUS_FLOW[idx+1];
+      o.updatedAt = new Date().toISOString();
+      if (o.status==='ready' && !o.billGenerated){ o.billGenerated = true; o.billGeneratedAt = o.updatedAt; }
+      return setJSON('order:'+orderId, o, true).then(function(){
+        toast('Room '+o.room+' \u2192 '+STATUS_LABELS[o.status]);
+        render();
+      });
+    }
+  });
+};
+function renderKitchenMenu(){
+  return getMenu().then(function(menu){
+    var rows = CATEGORIES.map(function(c){
+      var items = menu.filter(function(m){ return m.category===c.id; });
+      if (!items.length) return '';
+      var itemRows = items.map(function(m){ return kitchenMenuRow(m); }).join('');
+      return '<p class="eyebrow" style="margin:22px 0 10px;">'+c.label+'</p><div style="display:flex; flex-direction:column; gap:10px;">'+itemRows+'</div>';
+    }).join('');
+    return '<div style="padding:22px 0 60px;"><div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;"><h2 class="h-section">Menu Management</h2><button class="btn btn-gold btn-sm" onclick="App.openItemForm()">'+ICON('plus',15)+' Add Item</button></div>'+rows+'</div>';
+  });
+}
+function kitchenMenuRow(m){
+  return '<div class="card" style="padding:12px 14px; display:flex; align-items:center; gap:14px;">'
+    +'<div class="menu-thumb'+(m.image?'':' empty')+'" style="width:58px;height:58px;">'+(m.image?('<img src="'+m.image+'">'):ICON('photo',22))+'</div>'
+    +'<div style="flex:1; min-width:0;"><div style="font-weight:600;">'+esc(m.name)+'</div><div class="muted" style="font-size:12px;">'+formatMoney(m.price)+(m.available?'':' \u00b7 Unavailable')+'</div></div>'
+    +'<div class="icon-btn" onclick="App.openItemForm(\''+m.id+'\')">'+ICON('edit',15)+'</div>'
+    +'<div class="icon-btn" onclick="App.confirmDeleteItem(\''+m.id+'\')">'+ICON('trash',15)+'</div>'
+  +'</div>';
+}
+App.openItemForm = function(itemId){
+  getMenu().then(function(menu){
+    var isNew = !itemId;
+    var item = itemId ? menu.find(function(m){ return m.id===itemId; }) : { id:uid('m'), name:'', description:'', price:'', category:CATEGORIES[0].id, image:'', available:true };
+    var catOptions = CATEGORIES.map(function(c){ return '<option value="'+c.id+'"'+(c.id===item.category?' selected':'')+'>'+c.label+'</option>'; }).join('');
+    openModal(''
+      +'<div class="modal-head"><h3>'+(isNew?'Add Dish':'Edit Dish')+'</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div>'
+      +'<div class="field"><label>Dish Name</label><input id="f_name" value="'+esc(item.name)+'" placeholder="e.g. Grilled Atlantic Salmon"></div>'
+      +'<div class="field"><label>Description</label><textarea id="f_desc" placeholder="Short, appetising description">'+esc(item.description)+'</textarea></div>'
+      +'<div class="field-row"><div class="field"><label>Price (USD)</label><input id="f_price" type="number" step="0.01" value="'+esc(item.price)+'"></div>'
+      +'<div class="field"><label>Category</label><select id="f_cat">'+catOptions+'</select></div></div>'
+      +'<div class="field"><label>Photo URL</label><input id="f_img" value="'+esc(item.image)+'" placeholder="https://\u2026"></div>'
+      +'<div class="field"><div class="switch'+(item.available?' on':'')+'" id="f_avail_switch" onclick="App.toggleAvailSwitch(this)"><div class="track"></div><span>Available on menu</span></div></div>'
+      +'<button class="btn btn-gold btn-block" onclick="App.saveItemForm(\''+item.id+'\', '+isNew+')">'+ICON('check',16)+' Save Dish</button>'
+    );
+  });
+};
+App.toggleAvailSwitch = function(el){ el.classList.toggle('on'); };
+App.saveItemForm = function(id, isNew){
+  var name = document.getElementById('f_name').value.trim();
+  var description = document.getElementById('f_desc').value.trim();
+  var price = parseFloat(document.getElementById('f_price').value)||0;
+  var category = document.getElementById('f_cat').value;
+  var image = document.getElementById('f_img').value.trim();
+  var available = document.getElementById('f_avail_switch').classList.contains('on');
+  if (!name){ toast('Please enter a dish name'); return; }
+  getMenu().then(function(menu){
+    var idx = menu.findIndex(function(m){ return m.id===id; });
+    var item = { id:id, name:name, description:description, price:price, category:category, image:image, available:available };
+    if (idx>=0) menu[idx]=item; else menu.push(item);
+    return saveMenu(menu).then(function(){
+      closeModal();
+      toast(isNew ? 'Dish added to menu' : 'Dish updated');
+      render();
+    });
+  });
+};
+App.confirmDeleteItem = function(id){
+  openModal(''
+    +'<div class="modal-head"><h3>Remove Dish?</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div>'
+    +'<p style="margin-bottom:18px;">This will remove the dish from the guest menu. This can\u2019t be undone.</p>'
+    +'<div style="display:flex; gap:10px;"><button class="btn btn-ghost btn-block" onclick="closeModal()">Cancel</button><button class="btn btn-dark btn-block" onclick="App.deleteItem(\''+id+'\')">'+ICON('trash',15)+' Remove</button></div>'
+  );
+};
+App.deleteItem = function(id){
+  getMenu().then(function(menu){
+    return saveMenu(menu.filter(function(m){ return m.id!==id; })).then(function(){
+      closeModal(); toast('Dish removed'); render();
+    });
+  });
+};
+
+/* ============================================================
+   RECEPTION
+   ============================================================ */
+function renderReception(route){
+  var tab = route.tab;
+  var contentP = tab==='rooms' ? renderReceptionRooms() : (tab==='qrcodes' ? Promise.resolve(renderReceptionQR()) : renderReceptionOrders());
+  return contentP.then(function(content){
+    return ''
+    +'<div class="topbar"><div class="topbar-inner">'
+      +'<div class="brandmark" onclick="navigate(\'\')"><div class="glyph">A</div><div><div class="word">AURUM</div><div class="sub">Reception</div></div></div>'
+      +'<div style="display:flex; align-items:center; gap:10px;"><span class="staff-tag">'+ICON('bell',12)+' Reception</span><div class="icon-btn no-print" onclick="navigate(\'\')" title="Exit">'+ICON('logout',16)+'</div></div>'
+    +'</div>'
+    +'<div class="tabs no-print">'
+      +tabBtn('All Orders','orders','/reception/orders',tab)
+      +tabBtn('Room Overview','rooms','/reception/rooms',tab)
+      +tabBtn('QR Codes','qrcodes','/reception/qrcodes',tab)
+    +'</div></div>'
+    +'<div class="shell">'+content+'</div>';
+  });
+}
+function renderReceptionOrders(){
+  return listAllOrders().then(function(orders){
+    if (!orders.length) return emptyWrap('receipt','No orders yet','Guest orders will appear here as they come in.');
+    var rows = orders.map(function(o){
+      return '<div class="card trow">'
+        +'<div><div class="lbl">Room</div><span style="font-family:var(--serif); font-weight:700; background:var(--charcoal); color:var(--gold-light); padding:3px 10px; border-radius:8px; display:inline-block;">'+esc(o.room)+'</span></div>'
+        +'<div><div class="lbl">Items</div>'+o.items.map(function(i){ return i.qty+'\u00d7 '+esc(i.name); }).join(', ')+'</div>'
+        +'<div><div class="lbl">Status</div><span class="badge badge-'+o.status+'">'+STATUS_LABELS[o.status]+'</span></div>'
+        +'<div><div class="lbl">Total</div><strong>'+formatMoney(o.total)+'</strong></div>'
+        +'<div style="display:flex; gap:6px; flex-wrap:wrap;">'
+          +(o.billGenerated ? ('<button class="btn btn-ghost btn-sm" onclick="App.viewBill(\''+o.id+'\')">'+ICON('receipt',13)+'</button>') : '')
+          +(o.billGenerated ? ('<button class="btn '+(o.paid?'btn-dark':'btn-gold')+' btn-sm" onclick="App.togglePaid(\''+o.id+'\')">'+(o.paid?'Paid':'Mark Paid')+'</button>') : '<span class="muted" style="font-size:11px;">Pending</span>')
+        +'</div>'
+      +'</div>';
+    }).join('');
+    return '<div style="padding:22px 0 60px;"><h2 class="h-section" style="margin-bottom:16px;">All Orders</h2><div class="table-list">'+rows+'</div></div>';
+  });
+}
+App.togglePaid = function(orderId){
+  getJSON('order:'+orderId, true).then(function(o){
+    if (!o) return;
+    o.paid = !o.paid; o.paidAt = o.paid ? new Date().toISOString() : null;
+    return setJSON('order:'+orderId, o, true).then(function(){ render(); });
+  });
+};
+function renderReceptionRooms(){
+  return listAllOrders().then(function(orders){
+    var tiles = ALL_ROOMS.map(function(r){
+      var roomOrders = orders.filter(function(o){ return o.room===r; });
+      var active = roomOrders.find(function(o){ return o.status!=='delivered'; });
+      var last = roomOrders[0];
+      var statusText = active ? STATUS_LABELS[active.status] : (last ? 'Last: '+STATUS_LABELS[last.status] : 'No orders');
+      return '<div class="card room-tile'+(active?' has-active':'')+'" onclick="App.viewRoomOrders(\''+r+'\')"><div class="num">'+r+'</div><div class="stat">'+statusText+'</div></div>';
+    }).join('');
+    return '<div style="padding:22px 0 60px;"><h2 class="h-section" style="margin-bottom:16px;">Room Overview</h2><div class="room-overview-grid">'+tiles+'</div></div>';
+  });
+}
+App.viewRoomOrders = function(room){
+  listAllOrders().then(function(orders){
+    var roomOrders = orders.filter(function(o){ return o.room===room; });
+    var rows = roomOrders.length ? roomOrders.map(function(o){
+      return '<div class="card" style="padding:14px; margin-bottom:10px;"><div style="display:flex; justify-content:space-between;"><span>'+fmtDate(o.createdAt)+'</span><span class="badge badge-'+o.status+'">'+STATUS_LABELS[o.status]+'</span></div><div class="muted" style="font-size:12.5px; margin-top:6px;">'+o.items.map(function(i){ return i.qty+'\u00d7 '+esc(i.name); }).join(', ')+'</div><div style="margin-top:6px; font-weight:700;">'+formatMoney(o.total)+'</div></div>';
+    }).join('') : '<p class="muted">No orders from this room yet.</p>';
+    openModal('<div class="modal-head"><h3>Room '+esc(room)+'</h3><div class="icon-btn" onclick="closeModal()">'+ICON('back',16)+'</div></div>'+rows);
+  });
+};
+function renderReceptionQR(){
+  var tiles = ALL_ROOMS.map(function(r){
+    return '<div class="card qr-card"><div class="qrbox" id="qr-'+r+'"></div><div class="num">Room '+r+'</div><div class="muted" style="font-size:11px; margin-top:2px;">Scan to order</div></div>';
+  }).join('');
+  return '<div style="padding:22px 0 60px;">'
+    +'<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;"><h2 class="h-section">Room QR Codes</h2><button class="btn btn-ghost btn-sm no-print" onclick="window.print()">'+ICON('photo',14)+' Print All</button></div>'
+    +'<p class="muted" style="margin:8px 0 18px;">Each code opens this app directly to that room\u2019s ordering menu \u2014 no manual entry required.</p>'
+    +'<div class="qr-grid">'+tiles+'</div>'
+  +'</div>';
+}
+function generateQRCodes(){
+  if (typeof QRCode==='undefined') return;
+  ALL_ROOMS.forEach(function(r){
+    var el = document.getElementById('qr-'+r);
+    if (el && !el.dataset.done){
+      el.dataset.done = '1';
+      var url = location.origin + location.pathname + '#/guest/'+r+'/menu';
+      try{ new QRCode(el, { text:url, width:120, height:120, colorDark:'#211D17', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M }); }
+      catch(e){ el.innerHTML = '<div style="width:120px;height:120px;display:flex;align-items:center;justify-content:center;color:#a8543e;font-size:11px;">QR unavailable</div>'; }
+    }
+  });
+}
+
+/* ---------------------------- init ---------------------------- */
+window.addEventListener('hashchange', function(){ render(); });
+window.addEventListener('DOMContentLoaded', function(){ render(); startPolling(); });
+</script>
+</body>
+</html>
